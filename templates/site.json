@@ -1,0 +1,18 @@
+{
+ "name": "網站名稱（報告標題用）",
+ "start_url": "https://www.example.com/en/",
+ "language": "en",
+ "scope_prefix": "/en/",
+ "compare_url": "",
+ "max_pages": 150,
+ "exclude": ["/cart", "/checkout", "/member", "/login", "?page="],
+ "viewports": ["d1920", "d1440", "d1280", "t1024", "t768", "m390", "m360"],
+ "main_viewport": "d1440",
+ "mobile_viewport": "m390",
+ "dismiss": [],
+ "min_font_px": 12,
+ "wait_ms": 800,
+ "reference_csv": "對照資料.csv",
+ "glossary_csv": "品牌詞表.csv",
+ "notes": ""
+}

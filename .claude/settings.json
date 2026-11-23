@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tools/sa:*)",
+      "Bash(./tools/sa:*)",
+      "Bash(bash tools/setup.sh)",
+      "Read",
+      "Glob",
+      "Grep",
+      "Write(projects/**)",
+      "Edit(projects/**)"
+    ],
+    "deny": [
+      "Write(tools/**)",
+      "Edit(tools/**)",
+      "Write(.claude/**)",
+      "Edit(.claude/**)"
+    ]
+  }
+}

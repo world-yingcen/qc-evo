@@ -1,0 +1,7 @@
+#!/bin/bash
+# 用工具包的 Python 環境執行工具：tools/sa <工具名稱> <參數…>   例：tools/sa scan.py projects/xxx
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PY="${SITE_AUDIT_PYTHON:-$HOME/.local/share/site-audit/venv/bin/python}"
+if [ ! -x "$PY" ]; then echo "還沒安裝執行環境，請先執行：bash tools/setup.sh" >&2; exit 2; fi
+SCRIPT="$1"; shift
+exec "$PY" "$HERE/$SCRIPT" "$@"
