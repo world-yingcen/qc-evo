@@ -214,3 +214,39 @@ def read_csv(p):
 
 def abs_url(cfg, path_or_url):
     return urljoin(cfg["origin"] + "/", path_or_url)
+
+
+def verified_shots(proj, cfg, issues, result):
+    """逐張核對草稿、標註紀錄和檔案，避免把舊圖或缺圖交付。"""
+    from PIL import Image
+
+    files = {}
+    errors = list(result.get("_errors", [])) if issues else []
+    for issue in issues:
+        iid = issue["id"]
+        files[iid] = []
+        if not issue.get("shots"):
+            errors.append(f"{iid} 未指定截圖")
+            continue
+        for n, shot in enumerate(issue["shots"], 1):
+            target = shot.get("image") or shot.get("vp", cfg["main_viewport"])
+            key = f"{iid}_{n}_{target}"
+            record = result.get(key, {})
+            if record.get("id") != iid or record.get("page") != shot.get("page") or record.get("error"):
+                errors.append(f"{key} " + (record.get("error") or "缺少相符的標註紀錄"))
+                continue
+            boxes = record.get("boxes", [])
+            if not boxes or record.get("missing") or len(boxes) != len(shot.get("boxes", [])):
+                errors.append(f"{key} 紅框定位不完整")
+            folder = proj / "evidence" / "issues" / iid
+            raw, ann = folder / f"{key}.png", folder / f"{key}_annotated.png"
+            for path in (raw, ann):
+                try:
+                    with Image.open(path) as im:
+                        im.verify()
+                except (OSError, SyntaxError, ValueError):
+                    errors.append(f"{path.name} 缺檔或無法讀取")
+            files[iid].append((key, ann, raw))
+    if errors:
+        sys.exit("截圖未通過，請修正後重跑 annotate.py，暫停交付：\n" + "\n".join(errors))
+    return files

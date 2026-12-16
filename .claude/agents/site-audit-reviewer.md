@@ -46,7 +46,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 tools/sa annotate.py $P
 ```
 
-指令最後會列出找不到位置的框。逐題打開 `evidence/issues/<編號>/` 的標註圖，確認：紅框框在對的地方、框上的說明看得清楚、截圖範圍看得出問題。不對就改 `issues_draft.json` 的 shots（換定位方式、改寬度、加 pre_click 打開頁籤），只重跑那幾題：
+每題都要有截圖及紅框。缺原圖、標註圖、定位框或標註紀錄時，指令會列出問題並以失敗結束。修正並重跑至通過才可交付，不能沿用舊報告。逐題打開 `evidence/issues/<編號>/` 的標註圖，確認：紅框框在對的地方、框上的說明看得清楚、截圖範圍看得出問題。不對就改 `issues_draft.json` 的 shots（換定位方式、改寬度、加 pre_click 打開頁籤），只重跑那幾題：
 
 ```bash
 tools/sa annotate.py $P L03,T05

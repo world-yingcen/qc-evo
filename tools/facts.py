@@ -199,7 +199,8 @@ def main():
                 dist = lev(k, k2, 6)
                 lim = 2 if cat in ("phone", "taxid") else max(2, len(k) // 6)
                 if dist <= lim:
-                    near.append({"value": sorted(v2["forms"])[0], "distance": dist, "pages": sorted(v2["pages"])[:15], "page_count": len(v2["pages"]), "images": sorted(v2["images"])})
+                    near.append({"value": min(v2["forms"], default=k2), "distance": dist, "link_pages": sorted(v2["links"])[:15],
+                                 "pages": sorted(v2["pages"])[:15], "page_count": len(v2["pages"]), "images": sorted(v2["images"])})
             rec["near_variants"] = sorted(near, key=lambda x: -x["page_count"])
         else:
             n = nfkc(val)
@@ -237,7 +238,11 @@ def main():
         ic["nearest_site_value"] = min(((lev(ic["key"], k, 6), k) for k, v in ks.items() if k != ic["key"] and v["page_count"]), default=(None, None))
 
     # 3. 用詞：品牌詞表
-    glossary = read_csv(proj / cfg.get("glossary_csv", "品牌詞表.csv"))
+    glossary_path = proj / cfg.get("glossary_csv", "品牌詞表.csv")
+    if not glossary_path.is_file():
+        sys.exit(f"找不到品牌詞表：{glossary_path}，請檢查 site.json 的 glossary_csv。")
+    glossary = read_csv(glossary_path)
+    print(f"品牌詞表：{glossary_path.name}，{len(glossary)} 筆")
     sources = dict(texts)
     for s, st in structs.items():
         sources[s] = sources.get(s, "") + "\n" + (st or {}).get("title", "") + "\n" + (st or {}).get("description", "")

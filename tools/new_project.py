@@ -44,20 +44,35 @@ def main():
     proj = KIT / "projects" / f"{a.name}_{stamp}"
     if proj.exists():
         sys.exit(f"專案資料夾已存在：{proj}")
-    proj.mkdir(parents=True)
     tpl = rjson(KIT / "templates" / "site.json")
     tpl.pop("notes", None)
+    draft = None
     if a.prev:
         prev = Path(a.prev).expanduser()
         if not prev.exists():
             prev = KIT / "projects" / a.prev
         tpl = rjson(prev / "site.json")
-        for f in ("對照資料.csv", "品牌詞表.csv"):
-            if (prev / f).exists():
-                shutil.copy(prev / f, proj / f)
+        if not tpl:
+            sys.exit(f"找不到上一輪設定：{prev / 'site.json'}")
         draft = rjson(prev / "issues_draft.json")
-        if draft:
-            wjson(proj / "data" / "previous_issues.json", {"from": prev.name, "date": draft.get("date"), "issues": draft.get("issues", [])})
+
+    inputs = []
+    for key, src, default, head in (("reference_csv", a.ref, "對照資料.csv", REF_HEAD),
+                                    ("glossary_csv", a.glossary, "品牌詞表.csv", GLO_HEAD)):
+        dst = default
+        if src:
+            src = Path(src).expanduser()
+        elif a.prev:
+            src = prev / tpl.get(key, default)
+            dst = src.name
+        if src and not src.is_file():
+            sys.exit(f"找不到{default[:-4]}：{src}，請補回檔案或指定新版。")
+        tpl[key] = dst
+        inputs.append((src, dst, head))
+
+    proj.mkdir(parents=True)
+    if draft:
+        wjson(proj / "data" / "previous_issues.json", {"from": prev.name, "date": draft.get("date"), "issues": draft.get("issues", [])})
     u = urlparse(a.url)
     tpl["name"] = tpl.get("name") if a.prev and tpl.get("name") else a.name
     tpl["start_url"] = a.url
@@ -67,11 +82,11 @@ def main():
         tpl["compare_url"] = a.compare
     tpl["created"] = datetime.date.today().isoformat()
     wjson(proj / "site.json", tpl)
-    for src, dst, head in ((a.ref, "對照資料.csv", REF_HEAD), (a.glossary, "品牌詞表.csv", GLO_HEAD)):
-        if src and Path(src).suffix.lower() in (".xlsx", ".xlsm"):
-            xlsx_to_csv(Path(src).expanduser(), proj / dst)
+    for src, dst, head in inputs:
+        if src and src.suffix.lower() in (".xlsx", ".xlsm"):
+            xlsx_to_csv(src, proj / dst)
         elif src:
-            shutil.copy(Path(src).expanduser(), proj / dst)
+            shutil.copy(src, proj / dst)
         elif not (proj / dst).exists():
             (proj / dst).write_text("﻿" + head, encoding="utf-8")
     for d in ("data", "evidence", "findings"):

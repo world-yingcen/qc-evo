@@ -14,7 +14,7 @@ shots 的兩種寫法（欄位說明見 .claude/skills/site-audit/reference/問�
 import base64, json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import project, load_site, rjson, wjson, launch, new_context, dismiss, settle, abs_url, browser_lock, VIEWPORTS
+from common import project, load_site, rjson, wjson, launch, new_context, dismiss, settle, abs_url, browser_lock, VIEWPORTS, verified_shots
 from playwright.sync_api import sync_playwright
 
 HELPER = r"""
@@ -190,7 +190,10 @@ def main():
         shutil.rmtree(proj / "evidence" / "issues", ignore_errors=True)
     rp = proj / "data" / "annotate_result.json"
     result = rjson(rp, {}) if only else {}
-    result.pop("_errors", None)
+    if only:
+        result = {k: v for k, v in result.items() if k == "_errors" or v.get("id") not in only}
+        result["_errors"] = [e for e in result.get("_errors", []) if e.split("_", 1)[0] not in only]
+    wjson(rp, result)
     with browser_lock(proj), sync_playwright() as p:
         b = launch(p, cfg)
         ctxs = {}
@@ -211,9 +214,7 @@ def main():
                     print("錯誤", it["id"], n, str(e).splitlines()[0][:200], flush=True)
         b.close()
     wjson(rp, result)
-    miss = {k: v["missing"] for k, v in result.items() if isinstance(v, dict) and v.get("missing")}
-    if miss:
-        print("以下截圖有框找不到位置，請修正 shots 後重跑：", json.dumps(miss, ensure_ascii=False)[:1500])
+    verified_shots(proj, cfg, draft["issues"], result)
 
 
 if __name__ == "__main__":

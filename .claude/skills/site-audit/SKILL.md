@@ -27,7 +27,7 @@ description: 前台網站檢核的主控。給一個網站網址，自動盤點�
 ## 第 1 步：環境與專案
 
 ```bash
-tools/sa check_env.py                 # 沒通過就請使用者執行 bash tools/setup.sh
+tools/sa check_env.py                 # 只有明確缺少套件或瀏覽器才執行 bash tools/setup.sh。啟動失敗（退出碼 3）先依執行環境申請瀏覽器權限後重試，通過後用同等權限執行瀏覽器工具。
 tools/sa new_project.py <名稱> <網址> --lang <語系> [--ref 對照資料檔] [--glossary 詞表檔] [--compare 另一語系網址] [--from 上一輪專案]
 ```
 
@@ -53,6 +53,8 @@ tools/sa facts.py $P                  # 聯絡資訊、對照資料、詞表、�
 
 ## 第 3 步與第 4 步：派四個子代理
 
+派工前核對 `site.json` 的 `glossary_csv` 與 `data/facts.json` 的 `glossary_rows`。複檢優先使用本輪指定詞表，否則沿用上輪實際檔案。沿用草稿仍須註明未經確認。筆數不符時先排查，不得視為已完成比對。
+
 派工分兩批，順序固定：
 
 | 情況 | 第一批（同一則訊息） | 第一批完成後 | 第二批（同一則訊息） |
@@ -75,7 +77,7 @@ tools/sa facts.py $P                  # 聯絡資訊、對照資料、詞表、�
 
 ## 第 5 步：複核與產出
 
-四個都回來後，派 `site-audit-reviewer`（複核員），給專案路徑與是否為複檢。複核員會：合併去重、逐題現場複查、分級編號、寫 `issues_draft.json`、跑 `annotate.py` 並檢查每張標註圖、跑 `build_report.py`。
+若 annotate.py 或 build_report.py 失敗，先修正缺圖或定位問題並重跑，禁止交付上次留下的報告。四個都回來後，派 `site-audit-reviewer`（複核員），給專案路徑與是否為複檢。複核員會：合併去重、逐題現場複查、分級編號、寫 `issues_draft.json`、跑 `annotate.py` 並檢查每張標註圖、跑 `build_report.py`。
 
 複核員回報後，你自己抽看三張標註圖與報告總覽表，確認沒有空框、框錯位置、等級明顯不合理，再交付。
 

@@ -10,24 +10,12 @@
 import base64, html, io, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import project, load_site, rjson, wjson, abs_url, LEVELS, LEVEL_DESC
+from common import project, load_site, rjson, wjson, abs_url, LEVELS, LEVEL_DESC, verified_shots
 from PIL import Image
 
 GUIDE = ("每個問題是一個獨立區塊，欄位固定為：頁面、寬度、現況、問題、建議修正結果、修改位置、截圖。"
          "「建議修正結果」寫的是修完後應該長什麼樣，可以直接當驗收條件。截圖有兩個版本：標註版（紅框加編號，框上的說明就是問題點）"
          "與原圖（同一範圍、沒有標記）。同一批資料的機器可讀版在 `issues.json`。等級為「待業主或專案確認」的項目請先不要動，等確認後再改。")
-
-
-def shot_files(proj, iid):
-    d = proj / "evidence" / "issues" / iid
-    if not d.exists():
-        return []
-    raws = sorted(p for p in d.glob(f"{iid}_*.png") if not p.stem.endswith("_annotated"))
-    out = []
-    for r in raws:
-        ann = r.with_name(r.stem + "_annotated.png")
-        out.append((r.stem, ann if ann.exists() else None, r))
-    return out
 
 
 def embed(p, max_w=1600):
@@ -56,9 +44,7 @@ def main():
             ("對照資料", D.get("reference", ""))]
     meta = [(k, v) for k, v in meta if v]
     cnt = {k: sum(1 for i in I if i["level"] == k) for k in LEVELS}
-    missing = [i["id"] for i in I if i.get("shots") and not shot_files(proj, i["id"])]
-    if missing:
-        print("以下問題還沒有截圖（請先跑 annotate.py）：", ", ".join(missing))
+    shots_by_id = verified_shots(proj, cfg, I, rjson(proj / "data" / "annotate_result.json", {}))
 
     # Markdown
     md = [f"# {title}", ""] + [f"- {k}：{v}" for k, v in meta] + ["", "## 給設計師的 AI：這份文件怎麼用", "", GUIDE, "", "## 總覽", "",
@@ -79,7 +65,7 @@ def main():
             if i.get("note"):
                 md.append(f"- 備註：{i['note']}")
             md.append("")
-            for key, ann, raw in shot_files(proj, i["id"]):
+            for key, ann, raw in shots_by_id[i["id"]]:
                 rel = lambda p: str(p.relative_to(proj))
                 if ann:
                     md += [f"![{key} 標註版]({rel(ann)})", "", f"原圖：`{rel(raw)}`", ""]
@@ -128,7 +114,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:4px}details{margin-top:8p
             rows = [("面向", e(i["aspect"])), ("頁面", pages), ("寬度", e(i.get("widths", ""))), ("現況", e(i["current"])), ("問題", e(i["problem"])),
                     ("建議修正結果", e(i["fix"])), ("修改位置", e(i["where"]))] + ([("備註", e(i["note"]))] if i.get("note") else [])
             figs = ""
-            for key, ann, raw in shot_files(proj, i["id"]):
+            for key, ann, raw in shots_by_id[i["id"]]:
                 main_img = ann or raw
                 figs += f"<figure><img loading='lazy' src='{embed(main_img)}' alt='{e(key)}'><figcaption>{e(key)}{' 標註版' if ann else ''}</figcaption>"
                 if ann:
@@ -146,7 +132,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:4px}details{margin-top:8p
     # issues.json
     js = []
     for i in I:
-        shots = [str((ann or raw).relative_to(proj)) for _, ann, raw in shot_files(proj, i["id"])]
+        shots = [str((ann or raw).relative_to(proj)) for _, ann, raw in shots_by_id[i["id"]]]
         js.append({"id": i["id"], "level": LEVELS[i["level"]], "aspect": i["aspect"], "title": i["title"],
                    "pages": [page_link(cfg, p) for p in i["pages"]], "widths": i.get("widths", ""), "current": i["current"], "problem": i["problem"],
                    "expected_after_fix": i["fix"], "where_to_change": i["where"], "note": i.get("note", ""), "screenshots": shots})
