@@ -4,13 +4,13 @@ import shutil, sys
 from pathlib import Path
 
 ok = True
-for mod in ("playwright", "PIL"):
+for mod in ("playwright.sync_api", "PIL", "openpyxl"):
     try:
         __import__(mod)
         print(f"[通過] Python 套件 {mod}")
     except ImportError:
         ok = False
-        print(f"[缺少] Python 套件 {mod}：請執行 bash tools/setup.sh")
+        print(f"[缺少] Python 套件 {mod}")
 if ok:
     from playwright.sync_api import sync_playwright
     try:
@@ -27,7 +27,8 @@ if ok:
                 break
             else:
                 if all("doesn't exist" in e or "is not found" in e for e in errors):
-                    sys.exit("[缺少] 找不到 Chrome 與 Chromium，請執行 bash tools/setup.sh")
+                    print("[缺少] 找不到 Chrome 與 Chromium")
+                    sys.exit(4)
                 raise RuntimeError(errors[0])
     except Exception as exc:
         print("[啟動失敗]", str(exc).splitlines()[0])
@@ -41,4 +42,4 @@ elif shutil.which("swift"):
 else:
     print("[略過] 沒有圖片文字辨識工具，圖片檢查只能靠 AI 目視")
 print("環境可以使用" if ok else "環境還沒準備好")
-sys.exit(0 if ok else 1)
+sys.exit(0 if ok else 4)

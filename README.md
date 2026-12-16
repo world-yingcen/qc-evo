@@ -20,29 +20,21 @@
 - Facebook、Instagram 等社群網站會擋自動檢查，這類連結請人工點一次。
 - 不做整體潤稿，只列錯誤與不一致。
 
-## 使用前提
-
-| 項目 | 說明 |
-|---|---|
-| 電腦 | Mac（圖片文字辨識用的是 Mac 內建功能） |
-| Claude | Claude 桌面版，可以使用 Code 分頁 |
-| 瀏覽器 | 建議安裝 Google Chrome；沒有的話安裝程式會改下載內建瀏覽器 |
-| 開發工具 | 第一次安裝時，系統可能跳出「安裝命令列開發者工具」的提示，請按「安裝」，裝完再重跑一次安裝程式 |
-
 ## 第一次使用
 
-1. 用 Claude 桌面版的 Code 分頁，打開這個資料夾（`前台網站檢核工具包`）。如果出現「是否信任這個資料夾」，請選信任。
-2. 跟 Claude 說「請執行 bash tools/setup.sh」，或在終端機執行：
+如果團隊已提供 QC EVO，請在能操作你這台 Mac、讀到完整工具包的 Codex 或 Claude Code 工作階段，直接輸入：
 
-```bash
-bash tools/setup.sh
-```
+> 請用 QC EVO 檢核 https://www.example.com/，語系為繁體中文。缺少執行環境時請自動安裝，確認通過後繼續檢核。
 
-會在你的電腦建立一個獨立的執行環境（`~/.local/share/site-audit/`），不影響其他程式。最後顯示「環境可以使用」就完成了。
+把範例網址換成要檢查的首頁。你不需要自己輸入終端機指令。第一次可能需要允許下載套件、寫入本機和啟動瀏覽器。如果 Mac 提示安裝命令列開發者工具，請完成系統安裝後告訴助理「繼續檢核」。
+
+- 已有環境就直接檢查。缺少環境時會在 `~/.local/share/site-audit/` 建立獨立的 Python 環境，優先使用 Chrome，沒有時下載 Chromium。第一次建案會自動建立 `projects/`。
+- 只有雲端對話或看不到工具包時，請切換到可操作本機的工作階段。共用 Skill 不會自動取得你電腦的操作權限。
+- 若直接下載這份工具包，請在 Claude Code 開啟含有 `tools/` 和 `.claude/` 的根目錄，使用下方的 `/site-audit`。Codex 需已有團隊提供的入口，或直接請它依 `.claude/skills/site-audit/SKILL.md` 執行。
 
 ## 每次檢核
 
-在 Code 分頁輸入：
+在 Claude Code 開啟工具包時可輸入：
 
 ```
 /site-audit https://www.example.com/en/ 語系英文

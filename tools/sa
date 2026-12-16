@@ -2,6 +2,22 @@
 # 用工具包的 Python 環境執行工具：tools/sa <工具名稱> <參數…>   例：tools/sa scan.py projects/xxx
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${SITE_AUDIT_PYTHON:-$HOME/.local/share/site-audit/venv/bin/python}"
+# 只在檢核前明確要求補裝時執行。setup.sh 最後會直接驗證環境，不會遞迴。
+if [ "$1" = check_env.py ] && [ "$2" = --ensure ]; then
+  if [ -n "$SITE_AUDIT_PYTHON" ] || [ "$(uname -s)" != Darwin ]; then
+    echo "自訂 Python 或非 Mac 環境僅檢查，不自動變更環境。"
+    shift 2
+    set -- check_env.py "$@"
+  else
+    if [ -x "$PY" ]; then
+      "$PY" "$HERE/check_env.py"
+      status=$?
+      [ "$status" -eq 4 ] || exit "$status"
+    fi
+    echo "缺少檢核環境，開始安裝並驗證。"
+    exec bash "$HERE/setup.sh"
+  fi
+fi
 if [ ! -x "$PY" ]; then echo "還沒安裝執行環境，請先執行：bash tools/setup.sh" >&2; exit 2; fi
 SCRIPT="$1"; shift
 exec "$PY" "$HERE/$SCRIPT" "$@"
